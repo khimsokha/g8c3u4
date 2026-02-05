@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parking Puzzle - Rush Hour Escape</title>
+  <style>
+    :root {
+      --grid-size: 6;
+      --cell-size: 64px;
+      --gap: 6px;
+      --bg: #f6f2e9;
+      --panel: #ffffff;
+      --border: #c9c2b5;
+      --text: #2b2b2b;
+      --accent: #db3a34;
+      --selected: #1e90ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 32px 18px 60px;
+    }
+
+    .layout {
+      width: min(1080px, 100%);
+      display: grid;
+      grid-template-columns: minmax(320px, 1.2fr) minmax(280px, 1fr);
+      gap: 24px;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      background: var(--panel);
+      padding: 22px 24px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.9rem;
+    }
+
+    header p {
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-size), var(--cell-size));
+      grid-template-rows: repeat(var(--grid-size), var(--cell-size));
+      gap: var(--gap);
+      padding: 12px;
+      background: #ded7c9;
+      border-radius: 16px;
+      position: relative;
+    }
+
+    .cell {
+      background: #f7f3eb;
+      border-radius: 10px;
+      border: 1px solid #d2cabb;
+    }
+
+    .car {
+      position: absolute;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 8px 14px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .car.selected {
+      outline: 3px solid var(--selected);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      background: #f1ede4;
+      border-radius: 999px;
+      padding: 6px 12px;
+      margin-bottom: 12px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    button {
+      border: none;
+      background: #f3b63f;
+      color: #2b2b2b;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      background: #f7c85c;
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      background: #e1dccf;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status {
+      background: #f8f5ef;
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid #e2dbcf;
+      line-height: 1.5;
+    }
+
+    .stories {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .story {
+      background: #f8f5ef;
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid #e2dbcf;
+    }
+
+    .solution-input {
+      width: 100%;
+      min-height: 90px;
+      border-radius: 12px;
+      border: 1px solid #d9d0c2;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+
+    .score {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      background: #f5f1ea;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #e1dbcf;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .footer {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #5b5650;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #d6cec1;
+      background: #fffdf9;
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header>
+      <h1>Rush Hour Escape: The Locked Steering Puzzle</h1>
+      <p>
+        The parking lot is a tight 6×6 grid. Steering wheels are locked, so cars only move
+        forward or backward in the direction they are parked. Guide the red car to the exit
+        on the right edge.
+      </p>
+    </header>
+
+    <section class="panel">
+      <div class="badge">🚗 Current scenario: <span id="scenario-name"></span></div>
+      <div id="grid"></div>
+      <div class="legend" id="legend"></div>
+      <div class="footer">Tip: Select a car and use the arrows (or keyboard) to move it.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Play the puzzle</h2>
+      <label for="scenario-select">Choose a parking situation</label>
+      <select id="scenario-select"></select>
+      <div class="status" id="status"></div>
+      <div class="controls">
+        <button id="move-up">⬆️ Up</button>
+        <button id="move-left">⬅️ Left</button>
+        <button id="move-right">➡️ Right</button>
+        <button id="move-down">⬇️ Down</button>
+        <button id="reset">Reset Board</button>
+        <button id="hint">Show Best Move Count</button>
+      </div>
+
+      <h3>Check your own solution</h3>
+      <p>Paste your sequence (example: <code>A ← ← C↑D↑G → → → H↑↑I ← ← ←</code>)</p>
+      <textarea class="solution-input" id="solution" placeholder="Enter your solution here..."></textarea>
+      <button id="check">Check Solution</button>
+      <p class="score" id="score"></p>
+
+      <h3>More situations to explore</h3>
+      <div class="stories" id="stories"></div>
+    </section>
+  </div>
+
+  <script>
+    const puzzles = [
+      {
+        name: "Red car blocked by the delivery column",
+        description: "A delivery driver double-parked and left the entire aisle locked down. The red car needs a clean path to the exit before the next shipment arrives.",
+        gridSize: 6,
+        exit: { row: 2, col: 5 },
+        cars: [
+          { id: "R", row: 2, col: 1, len: 2, dir: "H", color: "#e74c3c" },
+          { id: "A", row: 0, col: 0, len: 2, dir: "V", color: "#8e44ad" },
+          { id: "B", row: 0, col: 1, len: 2, dir: "H", color: "#27ae60" },
+          { id: "C", row: 0, col: 3, len: 2, dir: "V", color: "#3498db" },
+          { id: "D", row: 0, col: 4, len: 3, dir: "V", color: "#f1c40f" },
+          { id: "E", row: 1, col: 1, len: 2, dir: "H", color: "#9b59b6" },
+          { id: "F", row: 3, col: 0, len: 3, dir: "H", color: "#e67e22" },
+          { id: "G", row: 3, col: 3, len: 2, dir: "V", color: "#16a085" },
+          { id: "H", row: 4, col: 1, len: 2, dir: "H", color: "#2ecc71" },
+          { id: "J", row: 3, col: 5, len: 2, dir: "V", color: "#7f8c8d" }
+        ]
+      },
+      {
+        name: "Airport pickup chaos",
+        description: "Flights unloaded at once, and every driver stacked into the pickup lot. The red car is wedged behind luggage vans and family sedans.",
+        gridSize: 6,
+        exit: { row: 2, col: 5 },
+        cars: [
+          { id: "R", row: 2, col: 0, len: 2, dir: "H", color: "#e74c3c" },
+          { id: "A", row: 0, col: 0, len: 3, dir: "V", color: "#8e44ad" },
+          { id: "B", row: 0, col: 3, len: 2, dir: "H", color: "#27ae60" },
+          { id: "C", row: 1, col: 2, len: 2, dir: "V", color: "#3498db" },
+          { id: "D", row: 0, col: 4, len: 3, dir: "V", color: "#f1c40f" },
+          { id: "E", row: 3, col: 0, len: 2, dir: "H", color: "#9b59b6" },
+          { id: "F", row: 3, col: 2, len: 2, dir: "V", color: "#e67e22" },
+          { id: "G", row: 4, col: 3, len: 2, dir: "H", color: "#16a085" },
+          { id: "H", row: 4, col: 5, len: 2, dir: "V", color: "#2ecc71" },
+          { id: "J", row: 1, col: 5, len: 2, dir: "V", color: "#7f8c8d" }
+        ]
+      },
+      {
+        name: "Market day mayhem",
+        description: "Street vendors overflowed into the parking grid, leaving box trucks in every lane. The red car is trapped behind produce crates.",
+        gridSize: 6,
+        exit: { row: 2, col: 5 },
+        cars: [
+          { id: "R", row: 2, col: 1, len: 2, dir: "H", color: "#e74c3c" },
+          { id: "A", row: 0, col: 0, len: 2, dir: "V", color: "#8e44ad" },
+          { id: "B", row: 0, col: 1, len: 2, dir: "H", color: "#27ae60" },
+          { id: "C", row: 0, col: 3, len: 3, dir: "V", color: "#3498db" },
+          { id: "D", row: 1, col: 4, len: 2, dir: "V", color: "#f1c40f" },
+          { id: "E", row: 3, col: 0, len: 3, dir: "H", color: "#9b59b6" },
+          { id: "F", row: 4, col: 2, len: 2, dir: "H", color: "#e67e22" },
+          { id: "G", row: 3, col: 3, len: 2, dir: "V", color: "#16a085" },
+          { id: "H", row: 5, col: 1, len: 2, dir: "H", color: "#2ecc71" },
+          { id: "J", row: 3, col: 5, len: 2, dir: "V", color: "#7f8c8d" }
+        ]
+      }
+    ];
+
+    const situationalStories = [
+      {
+        title: "Concert hall overflow",
+        text: "The show ended early and every driver rushed to leave. The lot jammed instantly, leaving the red car pinned under a column of long vehicles."
+      },
+      {
+        title: "Stadium rain scramble",
+        text: "A sudden storm sent everyone sprinting to their cars. Vehicles were left half-parked, creating a tangled maze of blocked rows."
+      },
+      {
+        title: "Hospital emergency drop-off",
+        text: "Ambulances and family cars stacked at the entrance. The red car needs to slip out fast without turning a single wheel."
+      },
+      {
+        title: "Festival shuttle standstill",
+        text: "Shuttle buses filled the lanes and the staff ran off to help crowds. The red car driver is stuck behind a wall of painted vans."
+      }
+    ];
+
+    const grid = document.getElementById("grid");
+    const status = document.getElementById("status");
+    const scoreEl = document.getElementById("score");
+    const scenarioName = document.getElementById("scenario-name");
+    const legend = document.getElementById("legend");
+    const scenarioSelect = document.getElementById("scenario-select");
+
+    let activePuzzle = puzzles[0];
+    let cars = JSON.parse(JSON.stringify(activePuzzle.cars));
+    let selectedId = null;
+    let moveCount = 0;
+    let optimalMoves = null;
+
+    const arrowMap = {
+      "←": "L",
+      "→": "R",
+      "↑": "U",
+      "↓": "D",
+      "<": "L",
+      ">": "R",
+      "^": "U",
+      "v": "D",
+      "V": "D"
+    };
+
+    function renderGrid() {
+      grid.innerHTML = "";
+      const size = activePuzzle.gridSize;
+      grid.style.setProperty("--grid-size", size);
+      const cellCount = size * size;
+      for (let i = 0; i < cellCount; i += 1) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        grid.appendChild(cell);
+      }
+      cars.forEach((car) => {
+        const carEl = document.createElement("div");
+        carEl.className = "car";
+        if (car.id === selectedId) {
+          carEl.classList.add("selected");
+        }
+        const cell = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--cell-size"), 10);
+        const gap = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--gap"), 10);
+        const width = car.dir === "H" ? car.len * cell + (car.len - 1) * gap : cell;
+        const height = car.dir === "V" ? car.len * cell + (car.len - 1) * gap : cell;
+        const x = car.col * (cell + gap);
+        const y = car.row * (cell + gap);
+        carEl.style.width = `${width}px`;
+        carEl.style.height = `${height}px`;
+        carEl.style.transform = `translate(${x}px, ${y}px)`;
+        carEl.style.background = car.color;
+        carEl.textContent = car.id;
+        carEl.addEventListener("click", () => {
+          selectedId = car.id;
+          updateStatus();
+          renderGrid();
+        });
+        grid.appendChild(carEl);
+      });
+    }
+
+    function getGridMatrix(currentCars) {
+      const size = activePuzzle.gridSize;
+      const matrix = Array.from({ length: size }, () => Array(size).fill("."));
+      currentCars.forEach((car) => {
+        for (let i = 0; i < car.len; i += 1) {
+          const r = car.row + (car.dir === "V" ? i : 0);
+          const c = car.col + (car.dir === "H" ? i : 0);
+          matrix[r][c] = car.id;
+        }
+      });
+      return matrix;
+    }
+
+    function canMove(car, deltaRow, deltaCol) {
+      const size = activePuzzle.gridSize;
+      const gridMatrix = getGridMatrix(cars);
+      if (car.dir === "H" && deltaRow !== 0) return false;
+      if (car.dir === "V" && deltaCol !== 0) return false;
+      if (car.dir === "H") {
+        if (deltaCol > 0) {
+          const checkCol = car.col + car.len;
+          if (checkCol >= size) return false;
+          return gridMatrix[car.row][checkCol] === ".";
+        }
+        if (deltaCol < 0) {
+          if (car.col - 1 < 0) return false;
+          return gridMatrix[car.row][car.col - 1] === ".";
+        }
+      }
+      if (car.dir === "V") {
+        if (deltaRow > 0) {
+          const checkRow = car.row + car.len;
+          if (checkRow >= size) return false;
+          return gridMatrix[checkRow][car.col] === ".";
+        }
+        if (deltaRow < 0) {
+          if (car.row - 1 < 0) return false;
+          return gridMatrix[car.row - 1][car.col] === ".";
+        }
+      }
+      return false;
+    }
+
+    function moveSelected(deltaRow, deltaCol) {
+      if (!selectedId) return;
+      const car = cars.find((item) => item.id === selectedId);
+      if (!car) return;
+      if (!canMove(car, deltaRow, deltaCol)) return;
+      car.row += deltaRow;
+      car.col += deltaCol;
+      moveCount += 1;
+      updateStatus();
+      renderGrid();
+    }
+
+    function isSolved(currentCars) {
+      const target = currentCars.find((car) => car.id === "R");
+      if (!target) return false;
+      return target.row === activePuzzle.exit.row && target.col + target.len - 1 === activePuzzle.exit.col;
+    }
+
+    function updateStatus() {
+      const target = cars.find((car) => car.id === "R");
+      const solved = isSolved(cars);
+      const selectedText = selectedId ? `Selected car: ${selectedId}` : "Select a car to move.";
+      const exitProgress = target ? `Red car at row ${target.row + 1}, col ${target.col + 1}.` : "";
+      status.innerHTML = `
+        <strong>${selectedText}</strong><br />
+        Moves so far: ${moveCount}<br />
+        ${exitProgress}<br />
+        ${solved ? "✅ The red car escaped!" : `Exit is on the right edge of row ${activePuzzle.exit.row + 1}.`}
+      `;
+    }
+
+    function resetBoard() {
+      cars = JSON.parse(JSON.stringify(activePuzzle.cars));
+      selectedId = null;
+      moveCount = 0;
+      scoreEl.textContent = "";
+      updateStatus();
+      renderGrid();
+    }
+
+    function buildLegend() {
+      legend.innerHTML = "";
+      activePuzzle.cars.forEach((car) => {
+        const entry = document.createElement("span");
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.style.background = car.color;
+        entry.appendChild(dot);
+        entry.appendChild(document.createTextNode(`Car ${car.id}`));
+        legend.appendChild(entry);
+      });
+    }
+
+    function showStories() {
+      const container = document.getElementById("stories");
+      container.innerHTML = "";
+      const puzzleCard = document.createElement("div");
+      puzzleCard.className = "story";
+      puzzleCard.innerHTML = `<strong>${activePuzzle.name}</strong><br />${activePuzzle.description}`;
+      container.appendChild(puzzleCard);
+      situationalStories.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "story";
+        card.innerHTML = `<strong>${item.title}</strong><br />${item.text}`;
+        container.appendChild(card);
+      });
+    }
+
+    function encodeState(currentCars) {
+      return currentCars
+        .map((car) => `${car.id}:${car.row},${car.col}`)
+        .join("|");
+    }
+
+    function cloneCars(currentCars) {
+      return currentCars.map((car) => ({ ...car }));
+    }
+
+    function canMoveInState(stateCars, car, deltaRow, deltaCol) {
+      const size = activePuzzle.gridSize;
+      const gridMatrix = getGridMatrix(stateCars);
+      if (car.dir === "H" && deltaRow !== 0) return false;
+      if (car.dir === "V" && deltaCol !== 0) return false;
+      if (car.dir === "H") {
+        if (deltaCol > 0) {
+          const checkCol = car.col + car.len;
+          if (checkCol >= size) return false;
+          return gridMatrix[car.row][checkCol] === ".";
+        }
+        if (deltaCol < 0) {
+          if (car.col - 1 < 0) return false;
+          return gridMatrix[car.row][car.col - 1] === ".";
+        }
+      }
+      if (car.dir === "V") {
+        if (deltaRow > 0) {
+          const checkRow = car.row + car.len;
+          if (checkRow >= size) return false;
+          return gridMatrix[checkRow][car.col] === ".";
+        }
+        if (deltaRow < 0) {
+          if (car.row - 1 < 0) return false;
+          return gridMatrix[car.row - 1][car.col] === ".";
+        }
+      }
+      return false;
+    }
+
+    function findOptimalMoves() {
+      const queue = [];
+      const visited = new Set();
+      const start = cloneCars(activePuzzle.cars);
+      queue.push({ cars: start, moves: 0 });
+      visited.add(encodeState(start));
+
+      while (queue.length) {
+        const { cars: stateCars, moves } = queue.shift();
+        if (isSolved(stateCars)) {
+          return moves;
+        }
+        for (const car of stateCars) {
+          const directions = car.dir === "H" ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]];
+          for (const [dr, dc] of directions) {
+            const nextCars = cloneCars(stateCars);
+            const moving = nextCars.find((item) => item.id === car.id);
+            if (!canMoveInState(nextCars, moving, dr, dc)) {
+              continue;
+            }
+            moving.row += dr;
+            moving.col += dc;
+            const key = encodeState(nextCars);
+            if (!visited.has(key)) {
+              visited.add(key);
+              queue.push({ cars: nextCars, moves: moves + 1 });
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function parseSolution(input) {
+      const stripped = input.replace(/\s+/g, "");
+      const moves = [];
+      let currentCar = null;
+      for (const char of stripped) {
+        if (/[A-Z]/.test(char)) {
+          currentCar = char;
+          continue;
+        }
+        const normalized = arrowMap[char];
+        if (normalized && currentCar) {
+          moves.push({ car: currentCar, dir: normalized });
+        }
+      }
+      return moves;
+    }
+
+    function applySolution(moves) {
+      let stateCars = cloneCars(activePuzzle.cars);
+      let valid = true;
+      for (const move of moves) {
+        const car = stateCars.find((item) => item.id === move.car);
+        if (!car) {
+          valid = false;
+          break;
+        }
+        const [dr, dc] = move.dir === "L" ? [0, -1]
+          : move.dir === "R" ? [0, 1]
+          : move.dir === "U" ? [-1, 0]
+          : [1, 0];
+        if (!canMoveInState(stateCars, car, dr, dc)) {
+          valid = false;
+          break;
+        }
+        car.row += dr;
+        car.col += dc;
+      }
+      return { stateCars, valid };
+    }
+
+    function checkSolution() {
+      const input = document.getElementById("solution").value;
+      const moves = parseSolution(input);
+      if (moves.length === 0) {
+        scoreEl.textContent = "Please enter a solution with car letters and arrows.";
+        return;
+      }
+      const { stateCars, valid } = applySolution(moves);
+      if (!valid) {
+        scoreEl.textContent = "That sequence has an invalid move. Try again!";
+        return;
+      }
+      if (!isSolved(stateCars)) {
+        scoreEl.textContent = "The red car did not reach the exit yet.";
+        return;
+      }
+      const extraMoves = optimalMoves === null ? 0 : Math.max(0, moves.length - optimalMoves);
+      const score = Math.max(0, 100 - extraMoves * 5);
+      const bestText = optimalMoves !== null && moves.length === optimalMoves
+        ? "Perfect! That is the best possible solution."
+        : `Solved! Optimal is ${optimalMoves ?? "?"} moves.`;
+      scoreEl.textContent = `${bestText} Score: ${score}`;
+    }
+
+    function setPuzzle(index) {
+      activePuzzle = puzzles[index];
+      scenarioName.textContent = activePuzzle.name;
+      optimalMoves = findOptimalMoves();
+      buildLegend();
+      showStories();
+      resetBoard();
+    }
+
+    function populateSelect() {
+      scenarioSelect.innerHTML = "";
+      puzzles.forEach((puzzle, index) => {
+        const option = document.createElement("option");
+        option.value = index;
+        option.textContent = puzzle.name;
+        scenarioSelect.appendChild(option);
+      });
+      scenarioSelect.addEventListener("change", (event) => {
+        setPuzzle(Number(event.target.value));
+      });
+    }
+
+    document.getElementById("move-up").addEventListener("click", () => moveSelected(-1, 0));
+    document.getElementById("move-down").addEventListener("click", () => moveSelected(1, 0));
+    document.getElementById("move-left").addEventListener("click", () => moveSelected(0, -1));
+    document.getElementById("move-right").addEventListener("click", () => moveSelected(0, 1));
+    document.getElementById("reset").addEventListener("click", resetBoard);
+    document.getElementById("hint").addEventListener("click", () => {
+      status.innerHTML += `<br /><strong>Best known move count: ${optimalMoves ?? "unknown"}.</strong>`;
+    });
+    document.getElementById("check").addEventListener("click", checkSolution);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowUp") moveSelected(-1, 0);
+      if (event.key === "ArrowDown") moveSelected(1, 0);
+      if (event.key === "ArrowLeft") moveSelected(0, -1);
+      if (event.key === "ArrowRight") moveSelected(0, 1);
+    });
+
+    populateSelect();
+    setPuzzle(0);
+  </script>
+</body>
+</html>
